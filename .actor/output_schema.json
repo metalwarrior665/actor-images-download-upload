@@ -1,0 +1,37 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Dataset Image Downloader & Uploader output",
+    "description": "The Actor downloads images whose URLs it finds in the input items and uploads the image files to the target chosen by `uploadTo`: a ZIP archive in the default key-value store, a key-value store (the default store, or the store named by `uploadStoreName`), or an S3 bucket. If `outputTo` is set, it also saves the input items, optionally changed by `postDownloadFunction`, to a dataset (the default dataset, or the one named by `outputDatasetId`) or to the `OUTPUT` record. Run statistics go to the `stats` record. Images uploaded to S3 or to a named key-value store, and items saved to a named dataset, are not in the default storages.",
+    "properties": {
+        "results": {
+            "type": "string",
+            "title": "Results",
+            "description": "Default dataset items. Their shape depends on the input. (1) With `uploadTo` = `zip-file`: one item per processed batch, with field `zipFileUrl` (public URL of the `images-archive` ZIP record in the default key-value store). (2) With `outputTo` = `dataset` and no `outputDatasetId`: the input items (from the source dataset, `storeInput` record or `items`) in their original shape, or as returned by the user's `postDownloadFunction`, which can add fields such as the uploaded file names or per-image status from `state` (`imageUploaded`, `errors`, `retryCount`). The Actor adds no fields of its own to these items. If `outputDatasetId` is set, these items go to that dataset and not here.",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        },
+        "imagesArchive": {
+            "type": "string",
+            "title": "Images ZIP archive",
+            "description": "ZIP archive (application/zip) of all uploaded images. Each file is named by the `fileNameFunction` result (by default the MD5 hash of the image URL) plus an extension taken from the image content type. Only written when `uploadTo` = `zip-file`.",
+            "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/images-archive"
+        },
+        "output": {
+            "type": "string",
+            "title": "Output record",
+            "description": "JSON array of the input items, optionally changed by `postDownloadFunction`, collected across all batches. Only written when `outputTo` = `key-value-store`.",
+            "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/OUTPUT"
+        },
+        "stats": {
+            "type": "string",
+            "title": "Run statistics",
+            "description": "JSON object with `runStarted`, `runFinished`, `runTimeSeconds`, `input` (the input with S3 credentials hidden) and `stats`. `stats` holds the counters `itemsTotal`, `itemsSkipped`, `itemsWithoutImages`, `imagesTotal`, `imagesUploaded`, `imagesFailed`, `imagesDuplicates`, `imagesAlreadyOnS3`, `imagesNoFilename`, `imagesNotString`, the timers `timeSpentDownloading`, `timeSpentProcessing`, `timeSpentUploading` (ms), and `failedInfo`, a list of `{ url, errors }` for images that failed.",
+            "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/stats"
+        },
+        "files": {
+            "type": "string",
+            "title": "Key-value store keys",
+            "description": "All keys in the default key-value store. With `uploadTo` = `key-value-store` and no `uploadStoreName`, this includes one record per uploaded image, keyed by the `fileNameFunction` result (by default the MD5 hash of the image URL) and stored with the image content type. It also lists internal state records (`STATE-ITERATION`, `STATE-IMAGES-<n>`, `stats-state`).",
+            "template": "{{links.apiDefaultKeyValueStoreUrl}}/keys"
+        }
+    }
+}
